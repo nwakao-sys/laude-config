@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ADMATRIX / P-MAX Studio Prototype</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --panel-2:#1d2129; --line:#262b35;
+    --text:#e6e8ec; --muted:#8a93a3; --accent:#3b82f6;
+    --good:#22c55e; --warn:#f59e0b; --bad:#ef4444; --neutral:#64748b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans JP",sans-serif;font-size:14px;line-height:1.5}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{margin:0;font-size:16px;font-weight:600;letter-spacing:.02em}
+  header .meta{color:var(--muted);font-size:12px}
+  nav.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);background:var(--panel)}
+  nav.tabs button{background:transparent;border:0;color:var(--muted);padding:12px 20px;font-size:13px;cursor:pointer;border-bottom:2px solid transparent}
+  nav.tabs button.active{color:var(--text);border-bottom-color:var(--accent)}
+  main{padding:20px 24px;display:grid;gap:20px}
+  .row{display:grid;gap:16px}
+  .row.kpi{grid-template-columns:repeat(4,1fr)}
+  .row.three{grid-template-columns:repeat(3,1fr)}
+  .row.two{grid-template-columns:2fr 1fr}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .card h3{margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:500;letter-spacing:.05em;text-transform:uppercase}
+  .kpi .value{font-size:28px;font-weight:700;letter-spacing:-.01em}
+  .kpi .delta{font-size:12px;margin-top:4px}
+  .delta.good{color:var(--good)} .delta.bad{color:var(--bad)} .delta.warn{color:var(--warn)}
+  .kpi .sub{margin-top:10px;font-size:11px;color:var(--muted)}
+  .bar{height:6px;background:var(--panel-2);border-radius:3px;overflow:hidden;margin-top:8px}
+  .bar > span{display:block;height:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+  .stack{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--panel-2)}
+  .stack > span{display:block;height:100%}
+  .donut{position:relative;width:160px;height:160px;margin:0 auto;border-radius:50%;
+    background:conic-gradient(var(--accent) 0 62%, var(--neutral) 62% 100%)}
+  .donut::after{content:"";position:absolute;inset:18px;background:var(--panel);border-radius:50%}
+  .donut .label{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .donut .label b{display:block;font-size:18px}
+  .donut .label small{color:var(--muted);font-size:11px}
+  .compare{display:grid;grid-template-columns:80px 1fr;gap:6px 10px;font-size:12px;align-items:center}
+  .compare b{color:var(--text);font-weight:600}
+  .compare .v{color:var(--muted)}
+  .ts{height:200px;display:flex;align-items:flex-end;gap:3px;padding:10px 0;border-bottom:1px dashed var(--line);position:relative}
+  .ts .bar2{background:linear-gradient(180deg,#3b82f6, #1e40af);width:100%;border-radius:2px 2px 0 0;opacity:.85}
+  .ts .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+  .ts .peak{position:absolute;top:0;bottom:0;background:rgba(245,158,11,.08);border-left:1px dashed rgba(245,158,11,.4);border-right:1px dashed rgba(245,158,11,.4)}
+  .ts-x{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px}
+  .heat{display:grid;grid-template-columns:120px repeat(7, 1fr);gap:3px;font-size:11px}
+  .heat .h-row-label{color:var(--muted);display:flex;align-items:center}
+  .heat .cell{aspect-ratio:1.6/1;border-radius:3px;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:600}
+  .pill{display:inline-block;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);font-size:11px;padding:2px 8px;border-radius:99px;margin-right:6px}
+  .pill.live{border-color:var(--good);color:var(--good)}
+  .controls{display:flex;gap:8px;align-items:center}
+  .btn{background:var(--panel-2);border:1px solid var(--line);color:var(--text);padding:6px 10px;border-radius:6px;font-size:12px;cursor:pointer}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .footnote{color:var(--muted);font-size:11px;margin-top:6px}
+  table.simple{width:100%;border-collapse:collapse;font-size:12px}
+  table.simple th,table.simple td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+  table.simple th{color:var(--muted);font-weight:500}
+  .num{font-variant-numeric:tabular-nums;text-align:right}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ADMATRIX / <span style="color:var(--muted)">P-MAX Studio</span></h1>
+  <div class="meta">
+    <span class="pill live">● LIVE</span>
+    <span class="pill">client: atodukeyad</span>
+    <span class="pill">2026-04-04 〜 2026-05-03</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button>素材 (Assets)</button>
+  <button>広告文 (Copy)</button>
+  <button>オーディエンス</button>
+  <button class="active">入稿確認・KPI</button>
+</nav>
+
+<main>
+
+  <!-- 上段: KPI 4枚 -->
+  <section class="row kpi">
+    <div class="card">
+      <h3>Cost (30d)</h3>
+      <div class="value">¥482,160</div>
+      <div class="delta good">▲ 6.1% vs prev</div>
+      <div class="sub">予算消化率 78%</div>
+      <div class="bar"><span style="width:78%;background:var(--neutral)"></span></div>
+    </div>
+    <div class="card">
+      <h3>Conversions</h3>
+      <div class="value">62</div>
+      <div class="delta good">▲ 14.8% vs prev</div>
+      <div class="sub">うち view-through CV: 11</div>
+      <div class="bar"><span style="width:82%;background:var(--good)"></span></div>
+    </div>
+    <div class="card">
+      <h3>ROAS</h3>
+      <div class="value">312%</div>
+      <div class="delta good">▲ 8.4%</div>
+      <div class="sub">目標 280% を達成</div>
+      <div class="bar"><span style="width:88%;background:var(--accent)"></span></div>
+    </div>
+    <div class="card">
+      <h3>CPA</h3>
+      <div class="value">¥7,777</div>
+      <div class="delta bad">▲ 3.2%（悪化）</div>
+      <div class="sub">目標 ¥7,500 を超過</div>
+      <div class="bar"><span style="width:96%;background:var(--warn)"></span></div>
+    </div>
+  </section>
+
+  <!-- 中段: 自動化機能の効果 (Google公式 15624794 由来) -->
+  <section class="row three">
+
+    <div class="card">
+      <h3>テキストカスタマイズ ON / OFF</h3>
+      <div class="compare" style="margin-top:8px">
+        <span>CTR (ON)</span>
+        <div><div class="bar"><span style="width:74%;background:var(--accent)"></span></div><span class="v">3.42%</span></div>
+        <span>CTR (OFF)</span>
+        <div><div class="bar"><span style="width:48%;background:var(--neutral)"></span></div><span class="v">2.21%</span></div>
+        <span>CVR (ON)</span>
+        <div><div class="bar"><span style="width:80%;background:var(--good)"></span></div><span class="v">5.10%</span></div>
+        <span>CVR (OFF)</span>
+        <div><div class="bar"><span style="width:52%;background:var(--neutral)"></span></div><span class="v">3.30%</span></div>
+        <span>CPA (ON)</span>
+        <div><div class="bar"><span style="width:46%;background:var(--good)"></span></div><span class="v">¥6,820</span></div>
+        <span>CPA (OFF)</span>
+        <div><div class="bar"><span style="width:78%;background:var(--warn)"></span></div><span class="v">¥9,140</span></div>
+      </div>
+      <p class="footnote">ON で CVR <b style="color:var(--good)">+54%</b> / CPA <b style="color:var(--good)">-25%</b>。全アセットグループで ON 推奨。</p>
+    </div>
+
+    <div class="card">
+      <h3>動画アセット内訳</h3>
+      <div class="donut">
+        <div class="label"><div><b>62%</b><small>自社動画 CV 貢献</small></div></div>
+      </div>
+      <div class="legend" style="justify-content:center;margin-top:14px">
+        <span><i style="background:var(--accent)"></i>自社動画 38件</span>
+        <span><i style="background:var(--neutral)"></i>自動生成動画 24件</span>
+      </div>
+      <p class="footnote">自動生成動画は Imp 比 41% に対し CV 比 38%。フィラーとして十分機能。差し替え不要。</p>
+    </div>
+
+    <div class="card">
+      <h3>チャネル分配（Cost）</h3>
+      <div class="stack" title="Search 28% / YouTube 24% / Display 19% / Discover 15% / Gmail 9% / Maps 5%">
+        <span style="width:28%;background:#3b82f6"></span>
+        <span style="width:24%;background:#ef4444"></span>
+        <span style="width:19%;background:#22c55e"></span>
+        <span style="width:15%;background:#f59e0b"></span>
+        <span style="width:9%;background:#a855f7"></span>
+        <span style="width:5%;background:#64748b"></span>
+      </div>
+      <div class="legend">
+        <span><i style="background:#3b82f6"></i>Search 28%</span>
+        <span><i style="background:#ef4444"></i>YouTube 24%</span>
+        <span><i style="background:#22c55e"></i>Display 19%</span>
+        <span><i style="background:#f59e0b"></i>Discover 15%</span>
+        <span><i style="background:#a855f7"></i>Gmail 9%</span>
+        <span><i style="background:#64748b"></i>Maps 5%</span>
+      </div>
+      <h3 style="margin-top:14px">同（Conversions）</h3>
+      <div class="stack">
+        <span style="width:42%;background:#3b82f6"></span>
+        <span style="width:18%;background:#ef4444"></span>
+        <span style="width:14%;background:#22c55e"></span>
+        <span style="width:13%;background:#f59e0b"></span>
+        <span style="width:8%;background:#a855f7"></span>
+        <span style="width:5%;background:#64748b"></span>
+      </div>
+      <p class="footnote">Search が CV 効率最良。YouTube は Cost 比 CV 比が低くプレースメント精査余地あり。</p>
+    </div>
+  </section>
+
+  <!-- 下段: 時系列 + ヒートマップ -->
+  <section class="row two">
+    <div class="card">
+      <h3>Cost & CV 時系列（30 日）</h3>
+      <div class="controls" style="margin-bottom:8px">
+        <button class="btn primary">30d</button>
+        <button class="btn">60d</button>
+        <button class="btn">90d</button>
+        <span class="footnote" style="margin-left:auto">繁忙期帯 = ゴールデンウィーク</span>
+      </div>
+      <div class="ts" id="ts">
+        <div class="peak" style="left:62%;width:14%"></div>
+      </div>
+      <div class="ts-x"><span>04-04</span><span>04-11</span><span>04-18</span><span>04-25</span><span>05-02</span></div>
+      <p class="footnote">繁忙期に新アセットグループ「GW_輸入車_後付ナビ」を追加 → CV +18%。</p>
+    </div>
+
+    <div class="card">
+      <h3>アセットグループ × 日 (ROAS)</h3>
+      <div class="heat" id="heat"></div>
+      <p class="footnote">緑＝ROAS高 / 赤＝低。ホバーで詳細（cost / CV / CTR）。</p>
+    </div>
+  </section>
+
+  <!-- 入稿チェックリスト 概要 -->
+  <section class="card">
+    <h3>入稿チェックリスト（Tab 4 既存ロジック流用）</h3>
+    <table class="simple">
+      <thead><tr><th>項目</th><th>必須数</th><th>登録</th><th class="num">充足率</th><th>状態</th></tr></thead>
+      <tbody>
+        <tr><td>画像 (1200x1200)</td><td>1〜20</td><td>14</td><td class="num">70%</td><td><span class="pill" style="border-color:var(--good);color:var(--good)">OK</span></td></tr>
+        <tr><td>ロゴ</td><td>1〜5</td><td>3</td><td class="num">60%</td><td><span class="pill" style="border-color:var(--good);color:var(--good)">OK</span></td></tr>
+        <tr><td>動画</td><td>0〜5（推奨1+）</td><td>2</td><td class="num">40%</td><td><span class="pill" style="border-color:var(--warn);color:var(--warn)">推奨追加</span></td></tr>
+        <tr><td>見出し (30B)</td><td>3〜15</td><td>11</td><td class="num">73%</td><td><span class="pill" style="border-color:var(--good);color:var(--good)">OK</span></td></tr>
+        <tr><td>説明文 (90B)</td><td>1〜5</td><td>4</td><td class="num">80%</td><td><span class="pill" style="border-color:var(--good);color:var(--good)">OK</span></td></tr>
+        <tr><td>テキストカスタマイズ</td><td>—</td><td>有効</td><td class="num">—</td><td><span class="pill" style="border-color:var(--good);color:var(--good)">ON</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<script>
+  // 時系列ダミー（Cost棒）
+  const ts = document.getElementById('ts');
+  const days = 30;
+  const data = Array.from({length:days}, (_,i)=>{
+    const base = 12 + Math.sin(i/3)*4 + Math.random()*5;
+    const peak = (i>=18 && i<=23) ? 8 : 0;
+    return Math.max(6, base + peak);
+  });
+  const max = Math.max(...data);
+  data.forEach(v => {
+    const col = document.createElement('div');
+    col.className = 'col';
+    const bar = document.createElement('div');
+    bar.className = 'bar2';
+    bar.style.height = (v/max*100) + '%';
+    col.appendChild(bar);
+    ts.appendChild(col);
+  });
+
+  // ヒートマップ
+  const heat = document.getElementById('heat');
+  const groups = ['指名_あとづけ屋','商品_輸入車ナビ','商品_スカイラインV37','エリア_東京','エリア_大阪','GW_輸入車_後付ナビ'];
+  // header row
+  heat.appendChild(Object.assign(document.createElement('div'),{className:'h-row-label',textContent:''}));
+  for(let d=0;d<7;d++){
+    const c = document.createElement('div');
+    c.className='h-row-label';
+    c.style.textAlign='center';
+    c.textContent = `D-${6-d}`;
+    heat.appendChild(c);
+  }
+  function color(v){
+    // v: 0..1 (ROAS normalized)
+    if(v >= .7) return '#16a34a';
+    if(v >= .5) return '#65a30d';
+    if(v >= .35) return '#ca8a04';
+    if(v >= .2) return '#ea580c';
+    return '#b91c1c';
+  }
+  groups.forEach(g => {
+    const lbl = document.createElement('div');
+    lbl.className='h-row-label';
+    lbl.textContent = g;
+    heat.appendChild(lbl);
+    for(let d=0; d<7; d++){
+      const v = Math.random();
+      const cell = document.createElement('div');
+      cell.className='cell';
+      cell.style.background = color(v);
+      cell.textContent = (v*4+1).toFixed(1);
+      cell.title = `${g} D-${6-d}: ROAS ${(v*4+1).toFixed(2)}x`;
+      heat.appendChild(cell);
+    }
+  });
+</script>
+
+</body>
+</html>
